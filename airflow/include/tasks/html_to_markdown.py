@@ -2,9 +2,7 @@ from markdownify import MarkdownConverter
 
 
 class ContentMarkdown(MarkdownConverter):
-    """Exclude non-visible HTML content from the documents we index."""
+    """Exclude document metadata in addition to scripts and styles."""
 
-    def convert_script(self, *_args: object) -> str:
+    def convert_head(self, el: object, text: str, parent_tags: set[str]) -> str:
         return ""
-
-    convert_style = convert_head = convert_script
