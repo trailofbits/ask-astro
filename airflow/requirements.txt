@@ -4,7 +4,6 @@ apache-airflow-providers-slack==7.3.2
 streamlit==1.25.0
 pypandoc==1.11
 langchain==0.0.329
-langchain-community==0.0.6
 markdownify==1.2.4
 stackapi==0.3.0
 protobuf==3.20.2
