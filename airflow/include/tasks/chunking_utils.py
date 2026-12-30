@@ -8,7 +8,8 @@ from langchain.schema import Document
 from langchain.text_splitter import (
     RecursiveCharacterTextSplitter,
 )
-from langchain_community.document_transformers import Html2TextTransformer
+
+from include.tasks.html_to_markdown import ContentMarkdown
 
 logger = logging.getLogger("airflow.task")
 
@@ -154,9 +155,8 @@ def split_html(dfs: list[pd.DataFrame]) -> pd.DataFrame:
     df = df.explode("doc_chunks", ignore_index=True)
 
     # Remove HTML tags and transform HTML formatting to text
-    html2text = Html2TextTransformer()
-    df["content"] = df["doc_chunks"].apply(lambda x: html2text.transform_documents([Document(page_content=x)]))
-    df["content"] = df["content"].apply(lambda x: x[0].page_content)
+    converter = ContentMarkdown(heading_style="ATX", strip=["a", "img"])
+    df["content"] = df["doc_chunks"].apply(converter.convert)
 
     # Remove blank doc chunks
     df = df[~df["content"].apply(lambda x: x.isspace() or x == "")]
