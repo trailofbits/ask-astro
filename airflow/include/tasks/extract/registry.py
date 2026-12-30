@@ -4,7 +4,8 @@ from textwrap import dedent
 
 import pandas as pd
 import requests
-from html2text import html2text
+
+from include.tasks.html_to_markdown import ContentMarkdown
 
 modules_url = "https://api.astronomer.io/registryV2/v1alpha1/organizations/public/modules?limit=1000"
 modules_link_template = "https://registry.astronomer.io/providers/{providerName}/versions/{version}/modules/{_name}"
@@ -50,7 +51,8 @@ def extract_astro_registry_cell_types() -> list[pd.DataFrame]:
     df.rename({"searchId": "sha"}, axis=1, inplace=True)
     df["docSource"] = "astronomer registry modules"
 
-    df["description"] = df["description"].apply(lambda x: html2text(x) if x else "No Description")
+    converter = ContentMarkdown(heading_style="ATX")
+    df["description"] = df["description"].apply(lambda x: converter.convert(x) if x else "No Description")
     df["content"] = df.apply(
         lambda x: registry_cell_md_template.format(
             providerName=x.providerName, version=x.version, module=x["name"], description=x.description
