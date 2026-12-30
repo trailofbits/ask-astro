@@ -139,7 +139,7 @@ def split_html(dfs: list[pd.DataFrame]) -> pd.DataFrame:
     """
     separators = ["<h1", "<h2", "<code", " ", ""]
 
-    df = pd.concat(dfs, axis=0, ignore_index=True)
+    df = pd.concat(dfs, axis=0, ignore_index=True).dropna(subset=["content"])
 
     splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
         # cl100k_base is used for text ada 002 and later embedding models
@@ -152,14 +152,14 @@ def split_html(dfs: list[pd.DataFrame]) -> pd.DataFrame:
 
     # Split by chunking first
     df["doc_chunks"] = df["content"].apply(lambda x: splitter.split_text(text=x))
-    df = df.explode("doc_chunks", ignore_index=True)
+    df = df.explode("doc_chunks", ignore_index=True).dropna(subset=["doc_chunks"])
 
     # Remove HTML tags and transform HTML formatting to text
     converter = ContentMarkdown(heading_style="ATX", strip=["a", "img"])
     df["content"] = df["doc_chunks"].apply(converter.convert)
 
     # Remove blank doc chunks
-    df = df[~df["content"].apply(lambda x: x.isspace() or x == "")]
+    df = df.loc[df["content"].apply(lambda text: bool(text.strip()))]
 
     df["content"] = df["content"].apply(enforce_max_token_len)
     df.drop(["doc_chunks"], inplace=True, axis=1)

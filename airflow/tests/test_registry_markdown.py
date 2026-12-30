@@ -35,3 +35,18 @@ def test_html_chunks_keep_visible_text_without_link_targets() -> None:
 
     assert result["sha"].tolist() == ["first"]
     assert result["content"].str.strip().tolist() == ["Read docs"]
+
+
+def test_blank_html_chunks_preserve_the_output_schema() -> None:
+    empty = pd.DataFrame({"content": ["", "   ", None], "sha": ["a", "b", "c"]})
+    valid = pd.DataFrame({"content": ["<p>Read docs</p>"], "sha": ["d"]})
+    with patch.object(chunking_utils.tiktoken, "get_encoding") as encoding:
+        encoding.return_value.encode.side_effect = lambda text, **kwargs: list(text)
+        result = chunking_utils.split_html([empty, valid])
+        blank = chunking_utils.split_html([empty])
+        missing = chunking_utils.split_html([pd.DataFrame({"content": [float("nan")]})])
+
+    assert result["sha"].tolist() == ["d"]
+    assert blank.empty
+    assert missing.empty
+    assert list(blank.columns) == list(empty.columns)
